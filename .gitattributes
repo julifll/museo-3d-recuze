@@ -1,0 +1,9 @@
+# Evita que git marque como modificados los archivos por saltos de linea (Windows/Linux)
+* text=auto
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+*.woff2 binary
+*.pdf binary

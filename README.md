@@ -1,223 +1,292 @@
 # Museo 3D ReCuZe
 
-Museo virtual y físico de la cultura Zenú (Resguardo Indígena Zenú, Córdoba), hecho para una escuela rural **sin internet**. Los estudiantes escanean el código QR de una réplica impresa en 3D, leen su ficha, ven su video y ganan puntos por descubrir piezas. Todo funciona dentro de una red local: un portátil hace de servidor, un router reparte el Wi-Fi y los celulares y el quiosco se conectan a él.
+Aplicación web cliente-servidor para un museo escolar de réplicas impresas en 3D de piezas de la cultura Zenú. Funciona en una **red local sin internet**: un computador actúa como servidor, un router distribuye el Wi-Fi y los visitantes acceden desde celulares o desde un quiosco. Cada pieza física tiene un código QR que abre su ficha, y el visitante gana puntos por descubrirlas.
 
-> Proyecto de formación — Tecnología en Análisis y Desarrollo de Software (SENA), macroproyecto escolar.
-> Autora: Juliana Florez Llorente · Instructor/a: Luis Edilberto Díaz · Ficha: 2977344
+Proyecto de etapa productiva del programa Tecnología en Análisis y Desarrollo de Software (SENA, ficha 2977344), desarrollado en la Institución Educativa San José de Jaraquiel (Montería, Córdoba) para el macroproyecto Museo 3D-ReCuZe.
 
 ---
 
-## 1. ¿Qué hace el museo?
+## 1. Módulos
 
-| Parte | Para qué sirve | Dirección |
+| Módulo | Función | Ruta |
 |---|---|---|
-| **Quiosco** | Pantalla del museo. Allí el estudiante se registra, elige su apodo y consulta **Mi recorrido** (sus puntos, su posición y las piezas que ya descubrió). | `/quiosco/` |
-| **Galería y Bóveda Zenú** | Se abre desde el celular al escanear el QR de una pieza. Muestra la ficha y, con el documento del estudiante, registra el descubrimiento y suma puntos. | `/galeria/` |
-| **Contenido** | Fotos y videos de las piezas. | `/contenido/` |
-| **Administración** | Panel mínimo para quien cuida el museo: cambiar puntos de una pieza, cambiar la contraseña de un estudiante, desbloquear, borrar datos al cierre. Solo se abre desde el portátil servidor. | `/admin/` |
-
-### Cómo es la experiencia del estudiante
-
-1. **Se registra** en el quiosco con nombre, apellido, lugar de residencia, edad, documento, grado y autorización de datos. El correo es opcional (muchos niños no tienen).
-2. El servidor le propone **tres apodos** (un animal y una cualidad, por ejemplo *Oso hormiguero Curioso*) y elige uno. Los apodos no se repiten.
-3. Crea una **contraseña de 4 a 8 caracteres**.
-4. **Mi recorrido** (en el quiosco): ingresa con documento y contraseña y ve su apodo, sus puntos, su posición en su grado, las piezas descubiertas (con ficha y video) y las que le faltan.
-5. **Bóveda Zenú** (en la galería): escanea el QR de una pieza, escribe su documento y el código de la pieza, y gana puntos. No pide contraseña a propósito: es rápido para niños de 3.º a 11.º. Es un riesgo conocido y aceptado (ver sección 9).
-6. El **ranking** muestra solo apodo y grado, nunca nombres reales.
+| Quiosco | Registro de visitantes, elección de apodo y consulta de "Mi recorrido" (puntos, posición y piezas descubiertas) | `/quiosco/` |
+| Galería y Bóveda Zenú | Catálogo de piezas, ficha y video; registro de descubrimientos por QR o por código escrito | `/galeria/` |
+| Contenido | Imágenes y videos de las piezas | `/contenido/` |
+| Administración | Puntos por pieza, contraseñas, desbloqueo de usuarios y borrado de datos. Solo accesible desde el equipo servidor | `/admin/` |
 
 ---
 
-## 2. Cómo está armado (arquitectura sencilla)
+## 2. Arquitectura
 
 ```
- Celulares y quiosco  ──Wi-Fi──►  Router (192.168.0.1)  ──►  Portátil servidor (192.168.0.200)
-                                                                 │
-                                                       Node.js + Express  (puerto 3000)
-                                                       sirve las páginas y la API
-                                                                 │
-                                                       MariaDB (XAMPP): museo_recuze_db
+ Celulares y quiosco ──Wi-Fi──► Router (192.168.0.1) ──► Servidor (192.168.0.200)
+                                                               │
+                                                     Node.js + Express (puerto 3000)
+                                                     páginas estáticas + API REST
+                                                               │
+                                                     MariaDB (XAMPP): museo_recuze_db
 ```
 
-Un solo programa (Express) entrega las páginas **y** responde a la API, así que todo sale del mismo origen y las rutas son relativas (`/api/...`). No hay internet, ni CDN, ni servicios externos: las fuentes, íconos e imágenes viajan dentro del proyecto.
+Express sirve las páginas estáticas y la API desde el mismo origen, por lo que el frontend usa rutas relativas (`/api/...`). No se usan CDN ni servicios externos: fuentes, íconos e imágenes se incluyen en el proyecto.
 
-### Tecnologías reales
+### Tecnologías
 
-- **Frontend:** HTML, CSS y JavaScript puros (sin frameworks).
-- **Servidor:** Node.js (versión 20 o superior; probado con 24) y Express 5.
-- **Base de datos:** MariaDB 10.4 (incluida en XAMPP), con `mysql2`.
-- **Seguridad:** `bcrypt` para contraseñas, `dotenv` para secretos.
-- **QR:** paquete `qrcode`, solo para generar la hoja imprimible.
+| Capa | Tecnología |
+|---|---|
+| Frontend | HTML5, CSS3 y JavaScript sin frameworks |
+| Servidor | Node.js 20 o superior (probado con 24) y Express 5 |
+| Base de datos | MariaDB 10.4 (XAMPP) con el cliente `mysql2` |
+| Seguridad | `bcrypt` (contraseñas), `dotenv` (secretos), consultas parametrizadas |
+| Códigos QR | Paquete `qrcode` (solo para generar la hoja imprimible) |
 
 ---
 
-## 3. Estructura de carpetas
+## 3. Estructura del repositorio
 
 ```
 museo_recuze/
-├── appquiosco/          Pantalla del quiosco (index.html, css/, js/)
-├── galeria-web/         Galería y Bóveda Zenú
-├── admin/               Panel de administración
-├── contenido/           Imágenes y videos de las piezas
+├── appquiosco/            Quiosco (index.html, css/, js/)
+├── galeria-web/           Galería y Bóveda Zenú
+├── admin/                 Panel de administración
+├── contenido/             imagenes/ (versionadas) y videos/ (no se versionan)
+├── database/
+│   └── seed_piezas.sql    Las 8 piezas con sus fichas (solo para base nueva o de prueba)
 ├── server/
-│   ├── server.js        Arranque, rutas y API pública
-│   ├── admin.js         API y protección del panel de administración
-│   ├── validaciones.js  Reglas de los datos que llegan al servidor
-│   ├── apodos.js        Generador de apodos (animal + cualidad)
-│   ├── limiteIntentos.js  Bloqueo temporal tras varios intentos fallidos
-│   ├── db.js            Conexión a la base de datos
-│   ├── scripts/generar_qr.js   Crea la hoja de QR para imprimir
-│   ├── .env             Secretos (NO se sube a Git)
+│   ├── server.js          Arranque, rutas y API pública
+│   ├── admin.js           API y protección del panel de administración
+│   ├── validaciones.js    Reglas de validación de los datos recibidos
+│   ├── apodos.js          Generador de apodos (animal + cualidad)
+│   ├── limiteIntentos.js  Limitador de intentos fallidos
+│   ├── db.js              Pool de conexiones a la base de datos
+│   ├── scripts/generar_qr.js
+│   ├── .env.example
 │   └── package.json
-├── respaldos/           Copias de la base (NO se sube a Git)
-├── qr/                  Hoja de QR generada (NO se sube a Git)
-├── iniciar_museo.bat    Enciende el servidor (con reinicio automático)
-├── respaldar.bat        Guarda una copia de la base de datos
-└── restaurar.bat        Devuelve la base a una copia anterior
+├── respaldos/             Copias de la base de datos (no se versiona)
+├── qr/                    Hoja de QR generada con generar_qr.js (no se versiona)
+├── iniciar_museo.bat      Inicia el servidor con reinicio automático
+├── respaldar.bat          Crea una copia de la base de datos
+└── restaurar.bat          Restaura la base desde una copia
 ```
 
 ---
 
-## 4. Requisitos
+## 4. Modelo de datos
 
-- Windows con **Node.js LTS** (nodejs.org).
-- **XAMPP** con MySQL/MariaDB (instalado en `C:\xampp`).
-- Un navegador moderno (Chrome, Edge, Firefox).
-- Internet **solo para instalar** paquetes la primera vez; después el museo funciona sin él.
+Base de datos `museo_recuze_db` (InnoDB, `utf8mb4`).
+
+| Tabla | Campos principales | Restricciones |
+|---|---|---|
+| `visitante` | `id_visitante`, `nombre`, `apellido`, `apodo`, `lugar_residencia`, `edad`, `numero_identificacion`, `correo`, `password_hash`, `grado`, `autoriza_datos`, `fecha_registro` | `numero_identificacion` único; `apodo` único; `correo` opcional y único |
+| `pieza3d` | `id_pieza`, `slug`, `nombre_pieza`, `categoria`, `resena_historica`, `ruta_imagen`, `ruta_video`, `codigo_qr`, `puntos`, `suma_puntos`, `activa`, `periodo`, `material_original`, `procedencia`, `dimensiones`, `fuente` | `codigo_qr` y `slug` únicos |
+| `registrogamificacion` | `id_descubrimiento`, `id_visitante`, `id_pieza`, `puntos_obtenidos`, `metodo` (`qr` o `codigo_manual`), `fecha_hora` | Único `(id_visitante, id_pieza)`; claves foráneas con `ON DELETE CASCADE` |
+
+`suma_puntos = 0` indica que la pieza solo muestra su ficha y no registra puntos.
 
 ---
 
-## 5. Instalación paso a paso
+## 5. API
 
-1. **Copia el proyecto** a una carpeta sencilla, por ejemplo `C:\museo_recuze`.
-2. **Instala los paquetes** (con internet), en la carpeta `server`:
+API pública (`server.js`):
+
+| Método y ruta | Descripción |
+|---|---|
+| `GET /api/apodos` | Devuelve tres apodos libres para elegir en el registro (503 si no quedan) |
+| `POST /api/visitantes` | Registra un visitante; valida los datos antes de guardar |
+| `POST /api/login` | Ingreso a "Mi recorrido" con documento y contraseña; devuelve apodo, grado, puntos, posición en su grado y piezas descubiertas |
+| `POST /api/descubrimientos` | Registra el descubrimiento de una pieza (`numero_identificacion`, `codigo`, `metodo`) |
+| `GET /api/ranking?grado=` | Ranking de los 10 primeros (apodo, grado y puntos), con filtro opcional por grado |
+
+Respuestas de `POST /api/descubrimientos`:
+
+| Código | Situación |
+|---|---|
+| 201 | Descubrimiento registrado; devuelve ficha, puntos y total acumulado |
+| 200 | Pieza que hoy no suma puntos; devuelve solo la ficha |
+| 400 | Documento, código o método inválidos |
+| 404 | Código de pieza no encontrado o documento no registrado |
+| 409 | La pieza ya fue descubierta por ese visitante |
+| 500 | Error interno |
+
+Otras respuestas: `POST /api/visitantes` devuelve 400 con los errores por campo, 409 si el documento, el correo o el apodo ya existen y 201 al registrar; `POST /api/login` devuelve 401 (documento o contraseña incorrectos, con un solo mensaje para no revelar qué documentos existen) y 429 tras 5 fallos con el mismo documento.
+
+API de administración (`admin.js`, montada en `/api/admin`). Todas las rutas exigen el encabezado `x-admin-clave` y solo responden desde el equipo servidor (403 desde otros equipos; 503 si `ADMIN_CLAVE` tiene menos de 8 caracteres):
+
+| Método y ruta | Descripción |
+|---|---|
+| `GET /api/admin/estado` | Comprueba la clave |
+| `GET /api/admin/piezas` | Lista las piezas con sus puntos y estado |
+| `PATCH /api/admin/piezas/:id` | Cambia `suma_puntos` y/o `puntos` (0 a 1000) |
+| `GET /api/admin/visitantes?q=` | Busca por documento, apodo, nombre o apellido; sin texto, los 50 más recientes |
+| `POST /api/admin/visitantes/:id/clave` | Asigna una contraseña nueva y quita el bloqueo |
+| `POST /api/admin/visitantes/:id/desbloquear` | Quita el bloqueo por intentos sin cambiar la contraseña |
+| `POST /api/admin/visitantes/:id/reiniciar-puntos` | Borra los descubrimientos de un visitante |
+| `DELETE /api/admin/visitantes/:id` | Borra un visitante y, por cascada, sus descubrimientos |
+| `POST /api/admin/cierre/reiniciar-puntos` | Borra todos los descubrimientos (confirmación: `REINICIAR`) |
+| `POST /api/admin/cierre/borrar-visitantes` | Borra todos los visitantes (confirmación: `BORRAR`) |
+
+### Reglas de validación (servidor)
+
+| Dato | Regla |
+|---|---|
+| Documento | Solo dígitos, de 6 a 20 |
+| Nombre y apellido | De 2 a 50 caracteres |
+| Lugar de residencia | De 3 a 100 caracteres |
+| Edad | Entero de 1 a 120 |
+| Contraseña | De 4 a 8 caracteres; se almacena con bcrypt |
+| Correo | Opcional |
+| Apodo | Propuesto por el servidor; único |
+| Grado | Debe pertenecer a la lista definida (prejardín a 11.°) |
+| Autorización de datos | Obligatoria |
+
+---
+
+## 6. Requisitos
+
+- Windows con Node.js LTS.
+- XAMPP con MariaDB (instalado en `C:\xampp`).
+- Navegador moderno.
+- Internet únicamente para instalar paquetes la primera vez.
+
+---
+
+## 7. Instalación
+
+1. Copiar el proyecto a una carpeta sin espacios, por ejemplo `C:\museo_recuze`.
+2. En `server`, instalar dependencias:
    ```
    npm install
-   npm install qrcode
    ```
-3. **Crea la base de datos.** En phpMyAdmin crea una base vacía llamada `museo_recuze_db` (cotejamiento `utf8mb4_general_ci`). Luego importa tu respaldo (con `restaurar.bat`) o ejecuta los scripts SQL del proyecto.
-4. **Crea el usuario de la aplicación** en MySQL (`museo_app`) con permisos solo sobre `museo_recuze_db`. No uses `root` para la aplicación.
-5. **Crea el archivo `server/.env`** copiando `.env.example` y cambiando las claves:
+3. En phpMyAdmin, crear la base `museo_recuze_db` (cotejamiento `utf8mb4_general_ci`) e importar un respaldo de la base (`respaldos/*.sql`) con `restaurar.bat`. Para una base vacía, `database/seed_piezas.sql` carga las piezas, pero requiere que las tablas ya existan.
+4. Crear el usuario de la aplicación con permisos mínimos:
+   ```sql
+   CREATE USER IF NOT EXISTS 'museo_app'@'localhost' IDENTIFIED BY '<clave>';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON museo_recuze_db.* TO 'museo_app'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
+5. Copiar `server/.env.example` a `server/.env` y completar:
 
-   | Variable | Qué es |
+   | Variable | Descripción |
    |---|---|
-   | `PORT` | Puerto del servidor (3000). |
-   | `DB_HOST` | Dónde está la base (`localhost`). |
-   | `DB_USER` / `DB_PASSWORD` | Usuario y clave de la aplicación. |
-   | `DB_NAME` | `museo_recuze_db`. |
-   | `ADMIN_CLAVE` | Clave del panel de administración (mínimo 8 caracteres). Sin ella, el panel queda apagado. |
+   | `PORT` | Puerto del servidor (3000) |
+   | `DB_HOST` | Host de la base (`localhost`) |
+   | `DB_USER` / `DB_PASSWORD` | Credenciales de la aplicación |
+   | `DB_NAME` | `museo_recuze_db` |
+   | `ADMIN_CLAVE` | Clave del panel de administración (mínimo 8 caracteres) |
 
-6. **Enciende el servidor:** doble clic en `iniciar_museo.bat`, o desde `server`: `npm start` (o `npm run dev` para desarrollar con reinicio automático).
-7. **Prueba** en el navegador del mismo portátil: `http://localhost:3000/quiosco/`.
-
-> Importante: abre siempre el museo por `http://localhost:3000/...` (o la IP del servidor), **no** con extensiones como Live Server: la API solo existe en el puerto 3000.
+6. Iniciar con `iniciar_museo.bat` o, desde `server`, `npm start` (`npm run dev` para desarrollo).
+7. Verificar en `http://localhost:3000/quiosco/`. Debe abrirse por el puerto 3000 y no con extensiones como Live Server, porque la API solo existe en ese puerto.
 
 ---
 
-## 6. Despliegue en el colegio
+## 8. Despliegue en red local
 
-El portátil del colegio es el servidor. Se prepara una vez, ya conectado al router del museo:
+Configuración usada en el despliegue:
 
-1. **IP fija.** En Windows: Configuración de red → Wi-Fi → Propiedades → Asignación de IP manual.
-   IP `192.168.0.200`, máscara `255.255.255.0`, puerta de enlace `192.168.0.1`. Esa IP queda fuera del rango que el router reparte (.10 a .128).
-2. **Firewall.** Permitir el puerto `3000` de entrada, perfil **Privado**, para que los celulares lleguen al servidor.
-3. **MySQL como servicio** en XAMPP, para que arranque con el equipo.
-4. **Arranque automático.** Un acceso directo de `iniciar_museo.bat` en `shell:startup`. En energía: nunca suspender con la corriente conectada.
-5. **Genera los QR con la IP definitiva** (ver sección 7), imprímelos y pégalos junto a cada pieza.
-6. **Prueba con celulares reales.** Apaga los datos móviles: Android abandona los Wi-Fi sin internet si tiene otra opción. Conéctate al Wi-Fi del museo y abre `http://192.168.0.200:3000/galeria/`.
+| Elemento | Valor |
+|---|---|
+| Router | Cisco DPC3825, red Wi-Fi de 2.4 GHz |
+| IP del router | `192.168.0.1` |
+| IP fija del servidor | `192.168.0.200`, máscara `255.255.255.0`, puerta de enlace `192.168.0.1` |
+| Rango DHCP | `.10` a `.128` (la IP del servidor queda fuera) |
+| Firewall de Windows | Regla de entrada TCP 3000, perfil Privado |
+| Perfil de red | Privado |
 
-Los datos del router, el procedimiento completo y qué hacer si se reinicia de fábrica están en el **Anexo del router** del Informe técnico.
+Regla de firewall:
+
+```
+New-NetFirewallRule -DisplayName "Museo 3D ReCuZe" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+```
+
+Recomendaciones de operación:
+
+- MySQL como servicio en XAMPP.
+- `iniciar_museo.bat` en `shell:startup`; energía configurada para no suspender con corriente conectada.
+- Desactivar los datos móviles en los celulares: Android puede abandonar un Wi-Fi sin internet.
+- Wi-Fi con WPA2-Personal (AES), clave larga, WPS desactivado y contraseña de administración del router distinta de la predeterminada.
 
 ---
 
-## 7. Códigos QR
+## 9. Códigos QR
 
-Cada QR contiene la dirección completa con la IP del servidor:
+Cada QR contiene la dirección completa de la pieza:
 
 ```
 http://192.168.0.200:3000/galeria/?pieza=AVE-47#boveda-zenu
 ```
 
-Por eso **se generan con la IP definitiva**. Desde la carpeta `server`:
+Generación (desde `server`):
 
 ```
 node scripts/generar_qr.js 192.168.0.200
 ```
 
-Se crea `qr/hoja-qr.html` con un QR por pieza activa, su nombre y, debajo, el código escrito en grande por si el QR no se puede escanear. Ábrela en el navegador e imprímela (Ctrl + P, tamaño real 100 %). Si la IP cambia, hay que generarlos e imprimirlos de nuevo.
+Se crea `qr/hoja-qr.html`, con un QR por pieza activa y su código impreso debajo. Si cambia la IP del servidor, los QR deben regenerarse.
 
 ---
 
-## 8. Respaldos y mantenimiento
+## 10. Respaldos
 
-- **Respaldar:** doble clic en `respaldar.bat`. Guarda `respaldos\museo_FECHA.sql`. Copia esa carpeta a un USB de vez en cuando: un respaldo en el mismo equipo se pierde si el equipo falla.
-- **Restaurar:** arrastra el `.sql` sobre `restaurar.bat` y confirma. Reemplaza **todos** los datos actuales. La base debe existir (vacía) y el usuario `museo_app` se crea aparte, porque los usuarios de MySQL no viajan en el respaldo.
-- **Cambiar la ficha de una pieza:** en phpMyAdmin, tabla `pieza3d`, fila con `codigo_qr = 'TUB-19'` (por ejemplo). Se guarda y se ve al recargar la página; no hay que reiniciar el servidor. No vuelvas a ejecutar `seed_piezas.sql` sobre la base en uso: la reemplazaría.
-- **Puntos de cada pieza:** hoy 50 puntos por pieza activa. Se cambian desde el panel `/admin/` o con `UPDATE` en la tabla `pieza3d`. Una pieza con `suma_puntos = 0` solo muestra su ficha y no guarda registro.
-- **Fin del año escolar:** desde el panel, reiniciar puntos o borrar visitantes (pide escribir `REINICIAR` o `BORRAR` para confirmar).
-- **Fuentes del Museo del Oro:** los PDF no se agregan al sistema. Se pasa su texto a los campos de la ficha y se cita en el campo `fuente`. Guárdalos en una carpeta `referencias/` fuera del proyecto.
-
----
-
-## 9. Seguridad y privacidad (en palabras simples)
-
-**Lo que sí se hizo**
-
-- El servidor valida **todo** lo que llega; no confía en el navegador.
-- Las consultas a la base van parametrizadas (no se pueden "inyectar" instrucciones SQL).
-- Las contraseñas se guardan cifradas con bcrypt, nunca en texto.
-- Los puntos los calcula el servidor; el navegador no puede inventarlos.
-- Tras 5 intentos fallidos con un mismo documento (o en el panel de administración), hay bloqueo de 5 minutos.
-- El panel de administración tiene tres capas: solo responde en el mismo portátil, pide la clave `ADMIN_CLAVE` y limita los intentos.
-- Las páginas muestran los datos con `textContent`, no con `innerHTML`, para evitar que alguien escriba código en su nombre.
-
-**Datos de menores (Ley 1581 de 2012)**
-
-- Se pide solo lo necesario, con autorización del acudiente.
-- El ranking y las pantallas públicas usan **apodo**, no nombre.
-- Los datos se borran al cierre del proyecto o del año escolar.
-- Falta firmar el aviso de privacidad con rectoría (ver pendientes).
-
-**Limitaciones conocidas**
-
-- La red usa `http`, sin cifrado. Es aceptable en una red local cerrada, pero hay que decirlo.
-- **Bóveda Zenú** pide solo el documento: alguien que conozca el número de otro estudiante podría sumarle puntos de piezas. Los puntos son un juego, no una calificación. Se aceptó este riesgo para que el recorrido sea ágil, y se documenta.
-- Si los celulares tienen datos móviles activos, pueden salirse del Wi-Fi del museo.
+- **Respaldar:** `respaldar.bat` crea `respaldos\museo_FECHA.sql` (`mysqldump` con `--single-transaction`).
+- **Restaurar:** arrastrar el `.sql` sobre `restaurar.bat`. Reemplaza todos los datos de la base, que debe existir. El usuario `museo_app` no viaja en el respaldo y se crea aparte.
+- **Compatibilidad entre versiones de MariaDB:** un respaldo creado con MariaDB 10.11 o superior inicia con la línea `/*M!999999\- enable the sandbox mode */`, que MariaDB 10.4 no reconoce y provoca `ERROR at line 1: Unknown command '\-'`. Se resuelve eliminando esa primera línea del archivo antes de restaurar.
+- **Mantenimiento de piezas:** las fichas se editan en la tabla `pieza3d`; no ejecutar de nuevo `seed_piezas.sql` sobre una base en uso porque reemplaza el catálogo.
+- **Cierre del año escolar:** el panel de administración permite reiniciar puntos o borrar visitantes (requiere escribir `REINICIAR` o `BORRAR`).
 
 ---
 
-## 10. Pruebas realizadas
+## 11. Seguridad y privacidad
 
-Se probaron, con resultado exitoso: registro (apodo, errores y duplicados), ingreso y bloqueo por intentos, descubrimiento de piezas y puntos, ranking, Mi recorrido, Bóveda con QR desde celular, panel de administración (incluido el bloqueo con 403 desde otro dispositivo), respaldo y restauración, y generación de QR.
+- El servidor valida todos los datos recibidos y calcula los puntos; el navegador no los define.
+- Consultas SQL parametrizadas.
+- Contraseñas cifradas con bcrypt.
+- Los textos se muestran con `textContent` para evitar inyección de código en pantalla.
+- Bloqueo de 5 minutos tras 5 intentos fallidos de ingreso (`limiteIntentos.js`). Se cuenta por documento y no por IP, porque el quiosco es un único equipo usado por todos los visitantes. El estado se guarda en la memoria del servidor y se reinicia al apagarlo.
+- El panel `/admin/` solo responde desde el equipo servidor (403 desde otros equipos), exige `ADMIN_CLAVE` (comparada en tiempo constante) y limita los intentos con un contador propio.
+- Las confirmaciones de borrado masivo (`REINICIAR`, `BORRAR`) evitan acciones por clic accidental.
+- Los secretos están en `.env`, excluido del repositorio junto con `respaldos/`, `qr/` y `contenido/videos/`.
 
-Pendiente: prueba general con varios celulares a la vez en la red del colegio.
+Datos de menores (Ley 1581 de 2012):
+
+- Se solicitan solo los datos necesarios; el correo es opcional.
+- El ranking y las pantallas públicas muestran el apodo, no el nombre.
+- El tratamiento de datos reales requiere la autorización de los acudientes. Las pruebas se realizaron con datos ficticios.
+
+Limitaciones conocidas:
+
+- La red usa `http` sin cifrado, aceptable en una red local cerrada.
+- La Bóveda Zenú solicita solo el documento para agilizar el recorrido; los puntos son un juego y no una calificación.
 
 ---
 
-## 11. Si algo falla
+## 12. Solución de problemas
 
-| Síntoma | Qué revisar |
+| Síntoma | Revisión |
 |---|---|
-| El celular no abre la página | ¿Está en el Wi-Fi del museo y con datos móviles apagados? ¿El servidor está encendido? ¿Regla del firewall (puerto 3000, perfil Privado)? ¿La IP sigue siendo `192.168.0.200`? |
-| "No se pudo conectar con el servidor" en el quiosco | ¿Se abrió por `localhost:3000` y no por Live Server? |
-| Error de base de datos al iniciar | ¿MySQL está en verde en XAMPP? ¿Coinciden usuario y clave del `.env`? |
-| `/admin/` responde 403 | Es lo esperado fuera del portátil servidor. |
-| El QR no abre la pieza | Se generó con otra IP. Genera e imprime de nuevo. |
-| No recuerdo la clave del Wi-Fi | Se recupera desde el router o se reconfigura (Anexo del router). |
+| El celular no abre la página | Conexión a la red del museo, datos móviles apagados, servidor encendido, regla de firewall, IP `192.168.0.200` y contraseña correcta del router |
+| El quiosco no conecta con el servidor | Abrir por `localhost:3000`, no por Live Server |
+| Error de base de datos al iniciar | MySQL en verde en XAMPP; credenciales del `.env` |
+| `/admin/` responde 403 | Comportamiento esperado fuera del equipo servidor |
+| El QR no abre la pieza | Se generó con otra IP; regenerar e imprimir |
+| `restaurar.bat` falla con `Unknown command '\-'` | Eliminar la primera línea del `.sql` (ver sección 10); el mensaje final del `.bat` es genérico |
+| Error 1064 al crear el usuario | Escribir `'museo_app'@'localhost'` sin espacios alrededor de la `@` |
 
 ---
 
-## 12. Trabajo futuro
+## 13. Trabajo futuro
 
-- Editar fichas y dar de alta piezas desde el panel (hoy se hace en phpMyAdmin).
-- Historia y audio de las piezas en lengua y voz de la comunidad.
-- Google Sites solo como vitrina informativa pública y aparte; no reemplaza este sistema.
-- Fichas pendientes (TUB-19 y otras) según el docente y las fuentes.
+- QR de acceso directo al quiosco y a la galería.
+- Mostrar los puntos solo después de ver la información de la pieza.
+- Reubicar el ranking en pantallas pequeñas y evitar el doble envío del formulario.
+- Categoría para docentes y directivos en el registro.
+- Mejorar el rendimiento con muchas conexiones simultáneas.
+- Edición de fichas y alta de piezas desde el panel de administración.
+- Quitar automáticamente la línea de compatibilidad de MariaDB en `restaurar.bat`.
 
 ---
 
-## 13. Créditos y licencias
+## 14. Créditos
 
-- Cultura y piezas: Resguardo Indígena Zenú. Fichas basadas en el Museo del Oro (Banco de la República), citadas en el campo `fuente` de cada pieza.
-- Modelos 3D: autor y licencia *[por completar]*.
-- Autorización de imagen y voz de quienes aparecen en los videos: *[por completar]*.
-- Licencia del código: *[por definir con el SENA / la institución]*.
+- Desarrollo: Juliana Flórez Llorente, aprendiz SENA (ficha 2977344).
+- Institución: Institución Educativa San José de Jaraquiel, grupo de investigación SPARCJ.
+- Fichas de las piezas basadas en el Museo del Oro (Banco de la República), citadas en el campo `fuente`.
