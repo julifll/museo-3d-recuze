@@ -51,7 +51,9 @@ museo_recuze/
 ├── admin/                 Panel de administración
 ├── contenido/             imagenes/ (versionadas) y videos/ (no se versionan)
 ├── database/
-│   └── seed_piezas.sql    Las 8 piezas con sus fichas (solo para base nueva o de prueba)
+│   ├── esquema.sql        Estructura de las tablas (sin datos)
+│   ├── datos_piezas.sql   Las 8 piezas con sus fichas actualizadas
+│   └── seed_piezas.sql    Carga inicial antigua (obsoleta; no usar sobre la base actual)
 ├── server/
 │   ├── server.js          Arranque, rutas y API pública
 │   ├── admin.js           API y protección del panel de administración
@@ -157,7 +159,7 @@ API de administración (`admin.js`, montada en `/api/admin`). Todas las rutas ex
    ```
    npm install
    ```
-3. En phpMyAdmin, crear la base `museo_recuze_db` (cotejamiento `utf8mb4_general_ci`) e importar un respaldo de la base (`respaldos/*.sql`) con `restaurar.bat`. Para una base vacía, `database/seed_piezas.sql` carga las piezas, pero requiere que las tablas ya existan.
+3. En phpMyAdmin, crear la base `museo_recuze_db` (cotejamiento `utf8mb4_general_ci`) e importar los datos. Para una base nueva: importar `database/esquema.sql` y luego `database/datos_piezas.sql` (estructura y piezas, sin visitantes). Para recuperar una base ya usada: `restaurar.bat` con un archivo de `respaldos/`.
 4. Crear el usuario de la aplicación con permisos mínimos:
    ```sql
    CREATE USER IF NOT EXISTS 'museo_app'@'localhost' IDENTIFIED BY '<clave>';
